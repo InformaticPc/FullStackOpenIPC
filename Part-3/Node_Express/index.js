@@ -24,7 +24,7 @@ let notes = [
 ];
 
 app.use(express.static("dist/"));
-
+// ⚠️👇Need to be one of the very first middleware loaded, otherwise 'resquest.body' would be undefined
 app.use(express.json()); // <== Middleware Parse the request content (json ) to a JavaScript Object and assign it to a request object as new property body.
 
 // ---------ROOT PAGE---------
@@ -45,7 +45,9 @@ app.get("/api/notes", (request, response) => {
   });
 });
 
-app.get("/api/notes/:id", (request, response) => {
+// pass the error into middleware 'next'
+// https://expressjs.com/en/5x/guide/writing-middleware/
+app.get("/api/notes/:id", (request, response, next) => {
   Note.findById(request.params.id)
     .then((note) => {
       console.log("========");
@@ -56,10 +58,7 @@ app.get("/api/notes/:id", (request, response) => {
         response.status(404).end();
       }
     })
-    .catch((error) => {
-      console.log(error);
-      response.status(500).send({ error: "malformatted id" }); //client error
-    });
+    .catch((error) => next(error));
 });
 
 // ---------DELETE---------
@@ -75,6 +74,16 @@ app.put("/api/notes/:id", (request, response) => {
     (note) => (note.id === noteUpdated.id ? noteUpdated : note) // <== this updates the database
   );
   response.json(noteUpdated); // this return the object as the response of 'axios' request (/h/Documents/Aday/INFORMATIC/FullStackOpen/Part-2/Form/src/services/note.js)
+});
+
+// ---------DELETE---------
+// In this state it will delete whether the note that we specify or a none exist note. We could use the 'result' callback parameter to haddler that and return different status.
+app.delete("/api/notes/:id", (request, response, next) => {
+  Note.findByIdAndDelete(request.params.id)
+    .then((result) => {
+      response.status(204).end();
+    })
+    .catch((error) => next(error));
 });
 
 // ---------POST---------
@@ -101,12 +110,27 @@ app.post("/api/notes", (request, response) => {
   });
 });
 
-// another Middleware
+// ℹ️ Middleware for unsupported routes. Needs to be loaded *after* all the endpoints have been defined (routes|e.g.: app.get(...) OR app.post(...))
+// But before error handler
 const unknownEndpoint = (request, response) => {
   response.status(404).send({ error: "unknown endpoint" });
 };
 
 app.use(unknownEndpoint);
+
+// ---------Error Handler Middleware from Express---------
+const errorHandler = (error, request, response, next) => {
+  console.error(error.message);
+
+  if (error.name === "CastError") {
+    return response.status(400).send({ error: "malformatted id" });
+  }
+
+  next(error);
+};
+
+// this has to be the last loaded middleware, also all the routes should be registered before this!
+app.use(errorHandler);
 
 // ---------LISTEN PORT---------
 const PORT = process.env.PORT || 3001;
