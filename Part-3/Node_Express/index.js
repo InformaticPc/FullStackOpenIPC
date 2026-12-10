@@ -61,38 +61,12 @@ app.get("/api/notes/:id", (request, response, next) => {
     .catch((error) => next(error));
 });
 
-// ---------DELETE---------
-app.delete("/api/notes/:id", (request, response) => {
-  const id = request.params.id;
-  notes = notes.filter((note) => note.id !== id);
-  response.status(204).end();
-});
-// ---------PUT---------
-app.put("/api/notes/:id", (request, response) => {
-  const noteUpdated = request.body; //<== {content: 'whatever', important:'!true', id:'id'}
-  notes = notes.map(
-    (note) => (note.id === noteUpdated.id ? noteUpdated : note) // <== this updates the database
-  );
-  response.json(noteUpdated); // this return the object as the response of 'axios' request (/h/Documents/Aday/INFORMATIC/FullStackOpen/Part-2/Form/src/services/note.js)
-});
-
-// ---------DELETE---------
-// In this state it will delete whether the note that we specify or a none exist note. We could use the 'result' callback parameter to haddler that and return different status.
-app.delete("/api/notes/:id", (request, response, next) => {
-  Note.findByIdAndDelete(request.params.id)
-    .then((result) => {
-      response.status(204).end();
-    })
-    .catch((error) => next(error));
-});
-
 // ---------POST---------
 // const generateID = (array) => {
 //   const maxID =
 //     array.length > 0 ? Math.max(...array.map((n) => Number(n.id))) : 0;
 //   return String(maxID + 1); // add➕ property id and rise by 1* the bigger ID in 'notes'
 // };
-
 app.post("/api/notes", (request, response) => {
   const body = request.body;
   console.log("BODY?: ", body);
@@ -108,6 +82,28 @@ app.post("/api/notes", (request, response) => {
   note.save().then((savedNote) => {
     response.json(savedNote);
   });
+});
+
+// ---------DELETE---------
+// In this state it will delete whether the note that we specify or a none exist note. We could use the 'result' callback parameter to haddler that and return different status.
+app.delete("/api/notes/:id", (request, response, next) => {
+  const ID = request.params.id;
+  Note.findByIdAndDelete(ID)
+    .then((result) => {
+      console.log(result);
+      response.send(`Deleted ${ID}`);
+      response.status(204).end();
+    })
+    .catch((error) => next(error));
+});
+
+// ---------PUT---------
+app.put("/api/notes/:id", (request, response) => {
+  const noteUpdated = request.body; //<== {content: 'whatever', important:'!true', id:'id'}
+  notes = notes.map(
+    (note) => (note.id === noteUpdated.id ? noteUpdated : note) // <== this updates the database
+  );
+  response.json(noteUpdated); // this return the object as the response of 'axios' request (/h/Documents/Aday/INFORMATIC/FullStackOpen/Part-2/Form/src/services/note.js)
 });
 
 // ℹ️ Middleware for unsupported routes. Needs to be loaded *after* all the endpoints have been defined (routes|e.g.: app.get(...) OR app.post(...))
